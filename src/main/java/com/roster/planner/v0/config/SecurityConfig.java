@@ -59,6 +59,7 @@ public class SecurityConfig {
                                 .requestMatchers("/api/leaves/lead/**").hasAuthority("TEAM_LEAD")
                                 .requestMatchers("/api/leaves/emp/**").hasAnyAuthority("EMPLOYEE", "TEAM_LEAD", "SHIFT_MANAGER", "MANAGER")
                                 .requestMatchers("/api/shift/lead/**").hasAuthority("TEAM_LEAD")
+                                .requestMatchers("/api/roster/lead/**").hasAuthority("TEAM_LEAD")
                         // 2. Secured Endpoints (Fixed Syntax)
 //                         .requestMatchers("/api/trip/**", "/api/expenses/**").hasAuthority("USER")
                         
