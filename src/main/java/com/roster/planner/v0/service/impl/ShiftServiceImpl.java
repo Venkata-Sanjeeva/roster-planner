@@ -57,6 +57,10 @@ public class ShiftServiceImpl implements ShiftService {
         return convertor(shiftOBj);
     }
 
+    public Shift fetchOriginalShiftByUID(String shiftUID) {
+        return shiftRepo.findByShiftUID(shiftUID).orElseThrow(() -> new RuntimeException("Shift with UID: " + shiftUID + " not found!"));
+    }
+
     @Override
     public List<ShiftResponse> readAllShiftsOfTeamByUID(String teamUID) {
         return shiftRepo.findByTeam_TeamUID(teamUID).stream().map(ShiftServiceImpl::convertor).toList();
