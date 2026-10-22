@@ -1,0 +1,98 @@
+# Roster Feasibility Validation – Basic Shift Capacity Calculation
+
+## Objective
+Before generating a roster, validate whether the available employees have enough working capacity to fulfil the minimum shift assignments required for the entire roster duration.
+
+### Example Scenario
+
+- **Total roster days:** 5 days
+- **Total shifts per day:** 3 shifts
+- **Available employees:** 3 employees
+- **Weekly working pattern:** 5 working days followed by 2 weekly off-days
+
+## Step 1: Calculate the Total Shift Assignments Required
+
+First, calculate the minimum number of shift assignments required to cover all shifts during the roster period.
+
+**Formula:**
+
+Total Required Shift Assignments = Total Shifts per Day × Total Roster Days
+
+**Calculation:**
+
+3 shifts × 5 days = **15 shift assignments**
+
+Therefore, the roster requires a minimum of **15 shift assignments** to cover all three shifts on each of the five days.
+
+## Step 2: Calculate the Working Capacity of One Employee
+
+Next, estimate how many days one employee can work during the roster period.
+
+In this example, the roster duration is 5 days. Assuming the employee has no weekly off-day within these 5 days, the employee can work for all 5 days.
+
+**Calculation:**
+
+Total Working Days per Employee = 5 days
+
+Therefore, one employee can provide a maximum of **5 shift assignments** during this period, assuming one shift per working day.
+
+## Step 3: Calculate the Total Working Capacity of the Team
+
+There are 3 employees available in the team.
+
+**Formula:**
+
+Total Team Capacity = Number of Employees × Working Days per Employee
+
+**Calculation:**
+
+3 employees × 5 working days = **15 shift assignments**
+
+Therefore, the team has a theoretical capacity of 15 shift assignments during the five-day roster period.
+
+## Step 4: Compare the Required Assignments with the Available Capacity
+
+| Description | Value |
+|---|---:|
+| Total roster days | 5 |
+| Total shifts per day | 3 |
+| Total required shift assignments | 15 |
+| Available employees | 3 |
+| Working days per employee | 5 |
+| Total team capacity | 15 |
+
+**Validation condition:**
+
+If Total Team Capacity ≥ Total Required Shift Assignments, the basic capacity validation passes.
+
+In this example:
+
+15 ≥ 15 → **Validation Passed**
+
+The available team capacity is sufficient to meet the minimum shift assignment requirement.
+
+## Step 5: Perform Detailed Roster Validation
+
+Passing the basic capacity check does not guarantee that the complete roster can be generated successfully.
+
+The roster generator must still validate:
+
+1. Approved employee leaves.
+2. Maximum consecutive working days.
+3. Minimum rest hours between shifts.
+4. Shift transition rules.
+5. Availability of eligible employees for each shift on each day.
+
+If any of these constraints prevent a required shift from being assigned, the roster generation must identify the shortage.
+
+## Conclusion
+
+The basic feasibility validation compares the total shift assignments required with the estimated working capacity of the available employees.
+
+For a five-day roster with three shifts per day and three available employees:
+
+- Required shift assignments = 3 × 5 = **15**
+- Available team capacity = 3 × 5 = **15**
+- Result = **Basic capacity validation passed**
+
+This calculation is the first step in determining whether a roster can be generated. Detailed scheduling validation is still required before accepting the final roster.
