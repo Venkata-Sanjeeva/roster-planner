@@ -125,6 +125,13 @@ public class GlobalExceptionHandler {
             NoResourceFoundException ex,
             HttpServletRequest request) {
 
+        log.error(
+                "Unhandled exception. Method={}, URI={}",
+                request.getMethod(),
+                request.getRequestURI(),
+                ex
+        );
+
         ErrorResponse error = new ErrorResponse(
                 LocalDateTime.now(),
                 ex.getMessage(),
@@ -144,6 +151,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(NullPointerException.class)
     public ResponseEntity<GlobalResponse<ErrorResponse>> handleNullException(Exception ex, HttpServletRequest request) {
+        log.error(
+                "Unhandled exception. Method={}, URI={}",
+                request.getMethod(),
+                request.getRequestURI(),
+                ex
+        );
+
         ErrorResponse error = new ErrorResponse(
                 LocalDateTime.now(),
                 ex.getMessage(),
