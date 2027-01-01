@@ -5,7 +5,9 @@ import com.roster.planner.v0.request.RosterRequest;
 
 public interface RosterService {
 
-    Roster createRoster(RosterRequest rosterRequest);
+    Roster createRoster(String authenticatedEmail, RosterRequest rosterRequest);
+
     Roster readRosterByUID(String rosterUID);
-    void deleteRosterByUID(String rosterUID);
+
+    void deleteRosterByUID(String authenticatedEmail, String rosterUID);
 }
