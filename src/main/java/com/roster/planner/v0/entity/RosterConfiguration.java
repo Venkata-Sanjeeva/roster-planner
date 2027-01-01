@@ -32,6 +32,9 @@ public class RosterConfiguration {
     private Integer maxConsecutiveWorkingDays;
 
     @Column(nullable = false)
+    private Integer maxWeekOffCtnPerEmp;
+
+    @Column(nullable = false)
     private Integer minimumRestHours;
 
     @OneToMany(mappedBy = "rosterConfiguration", orphanRemoval = true, cascade = CascadeType.ALL)

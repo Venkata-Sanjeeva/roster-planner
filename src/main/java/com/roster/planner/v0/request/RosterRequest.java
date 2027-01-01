@@ -18,6 +18,8 @@ public class RosterRequest {
 
     private RosterConfigDTO rosterConfiguration;
 
+    private boolean inclTeamLeadInRosterGen;
+
     private List<PrevRosterAssignmentsDTO> prevAssignDtoList;
 
 }

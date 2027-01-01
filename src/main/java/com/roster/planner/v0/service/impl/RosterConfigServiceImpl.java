@@ -15,50 +15,37 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class RosterConfigServiceImpl implements RosterConfigService {
-
     private final RosterConfigurationRepository rosterConfigRepo;
     private final ShiftConfigServiceImpl shiftConfigService;
 
     @Override
     public RosterConfiguration createRosterConfigObj(RosterConfigDTO rosterConfigDto) {
-
         System.out.println("Called Roster Config method");
-
         List<ShiftConfigDTO> shiftConfigList = rosterConfigDto.getShiftConfigDTOList();
-
         RosterConfiguration rosterConfigObj = new RosterConfiguration();
-
         rosterConfigObj.setMaxConsecutiveWorkingDays(rosterConfigDto.getMaxConsecutiveWorkingDays());
         rosterConfigObj.setMinimumRestHours(rosterConfigDto.getMinimumRestHours());
+        rosterConfigObj.setMaxWeekOffCtnPerEmp(rosterConfigDto.getMaxWeekOffCtnPerEmp());
 
         RosterConfiguration savedRosterConfigObj = rosterConfigRepo.save(rosterConfigObj);
-
         System.out.println("Shift Config List Size: " + shiftConfigList.size());
-
         List<ShiftConfiguration> shiftConfigurations = savedRosterConfigObj.getShiftConfigurations();
-
         shiftConfigList.forEach((shiftConfigObj) -> {
             ShiftConfiguration savedShiftConfig =
                     shiftConfigService.createShiftConfigObj(
                             savedRosterConfigObj,
                             shiftConfigObj
                     );
-
-
             shiftConfigurations.add(savedShiftConfig);
         });
-
         savedRosterConfigObj.setShiftConfigurations(shiftConfigurations);
-
         System.out.println("Saved Roster Config Obj: " + savedRosterConfigObj);
-
         return savedRosterConfigObj;
     }
 
     @Override
     @Transactional(readOnly = true)
     public RosterConfiguration readRosterConfigObj(String rosterConfigUID) {
-
         return rosterConfigRepo.findByRosterConfigUID(rosterConfigUID)
                 .orElseThrow(() ->
                         new RuntimeException(
@@ -71,7 +58,6 @@ public class RosterConfigServiceImpl implements RosterConfigService {
     @Override
     @Transactional
     public void deleteRosterConfig(String rosterConfigUID) {
-
         RosterConfiguration rosterConfig =
                 rosterConfigRepo.findByRosterConfigUID(rosterConfigUID)
                         .orElseThrow(() ->
@@ -80,7 +66,6 @@ public class RosterConfigServiceImpl implements RosterConfigService {
                                                 + rosterConfigUID
                                 )
                         );
-
         rosterConfigRepo.delete(rosterConfig);
     }
 }
