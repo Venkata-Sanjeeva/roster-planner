@@ -17,29 +17,22 @@ import java.time.LocalDate;
 @Service
 @RequiredArgsConstructor
 public class PrevRosterAssignmentServiceImpl implements PrevRosterAssignmentService {
-
     private final PreviousRosterAssignmentRepository prevRosterAssignRepo;
     private final UserServiceImpl userService;
     private final ShiftServiceImpl shiftService;
 
     @Override
     public PreviousRosterAssignment createPrevRosterAssignmentObj(Roster rosterObj, PrevRosterAssignmentsDTO prevRosterAssignDto) {
-
         String shiftUID = prevRosterAssignDto.getShiftUID();
         AssignmentType assignmentType = prevRosterAssignDto.getAssignmentType();
-
         User empObj = userService.getUserByEmpUID(prevRosterAssignDto.getEmpUID());
-        Shift shiftObj = assignmentType == AssignmentType.SHIFT ? shiftService.fetchOriginalShiftByUID(shiftUID): null;
-
+        Shift shiftObj = assignmentType == AssignmentType.SHIFT ? shiftService.fetchOriginalShiftByUID(shiftUID) : null;
         PreviousRosterAssignment prevRosterAssignObj = new PreviousRosterAssignment();
-
         prevRosterAssignObj.setAssignmentDate(rosterObj.getStartDate().minusDays(1)); // This prevents someone accidentally submitting the wrong historical assignment.
         prevRosterAssignObj.setAssignmentType(prevRosterAssignDto.getAssignmentType());
-
         prevRosterAssignObj.setEmployee(empObj);
         prevRosterAssignObj.setShift(shiftObj);
         prevRosterAssignObj.setRoster(rosterObj);
-
         return prevRosterAssignRepo.save(prevRosterAssignObj);
     }
 
@@ -48,7 +41,6 @@ public class PrevRosterAssignmentServiceImpl implements PrevRosterAssignmentServ
     public PreviousRosterAssignment readPrevRosterAssignmentObj(
             String praUID
     ) {
-
         return prevRosterAssignRepo.findByPraUID(praUID)
                 .orElseThrow(() ->
                         new RuntimeException(
@@ -61,7 +53,6 @@ public class PrevRosterAssignmentServiceImpl implements PrevRosterAssignmentServ
     @Override
     @Transactional
     public void deletePrevRosterAssignmentObj(String praUID) {
-
         PreviousRosterAssignment previousAssignment =
                 prevRosterAssignRepo.findByPraUID(praUID)
                         .orElseThrow(() ->
@@ -69,7 +60,6 @@ public class PrevRosterAssignmentServiceImpl implements PrevRosterAssignmentServ
                                         "Previous roster assignment not found with UID: "
                                                 + praUID
                                 ));
-
         prevRosterAssignRepo.delete(previousAssignment);
     }
 

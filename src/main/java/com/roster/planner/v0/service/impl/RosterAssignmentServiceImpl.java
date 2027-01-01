@@ -12,21 +12,18 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class RosterAssignmentServiceImpl implements RosterAssignmentService {
-
     private final RosterAssignmentRepository rosterAssignmentRepo;
 
     @Override
     @Transactional
     public RosterAssignment createRosterAssignment(
             RosterAssignment rosterAssignment) {
-
         return rosterAssignmentRepo.save(rosterAssignment);
     }
 
     @Override
     @Transactional(readOnly = true)
     public RosterAssignment readRosterAssignment(String assignmentUID) {
-
         return rosterAssignmentRepo.findByAssignmentUID(assignmentUID)
                 .orElseThrow(() ->
                         new RuntimeException(
@@ -39,14 +36,12 @@ public class RosterAssignmentServiceImpl implements RosterAssignmentService {
     @Transactional(readOnly = true)
     public List<RosterAssignment> readRosterAssignmentsByRoster(
             String rosterUID) {
-
         return rosterAssignmentRepo.findByRosterRosterUID(rosterUID);
     }
 
     @Override
     @Transactional
     public void deleteRosterAssignment(String assignmentUID) {
-
         RosterAssignment rosterAssignment =
                 rosterAssignmentRepo.findByAssignmentUID(assignmentUID)
                         .orElseThrow(() ->
@@ -54,7 +49,6 @@ public class RosterAssignmentServiceImpl implements RosterAssignmentService {
                                         "Roster assignment not found with UID: "
                                                 + assignmentUID
                                 ));
-
         rosterAssignmentRepo.delete(rosterAssignment);
     }
 }

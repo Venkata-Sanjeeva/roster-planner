@@ -13,11 +13,8 @@ import java.util.Date;
 
 @Service
 public class JwtUtils {
-
-
-	// ms * sec * min * hours * days
-	private static final long EXPIRATION_TIME = 1000L * 60 * 60 * 24 * 7;
-
+    // ms * sec * min * hours * days
+    private static final long EXPIRATION_TIME = 1000L * 60 * 60 * 24 * 7;
     @Value("${JWT_SECRET_VALUE}")
     private String secretKey;
 
@@ -26,7 +23,6 @@ public class JwtUtils {
         byte[] keyBytes = Decoders.BASE64.decode(secretKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }
-    	
 
     public String generateTokenUsingEmail(String email) {
         return Jwts.builder()
@@ -43,18 +39,16 @@ public class JwtUtils {
                     .setSigningKey(getSignInKey())
                     .build()
                     .parseClaimsJws(token);
-
             return true;
         } catch (Exception e) {
             return false;
         }
     }
-    
+
     public boolean isValidToken(String token, UserDetails userDetails) {
         final String username = extractEmail(token);
         return (username.equals(userDetails.getUsername()) && validateToken(token));
     }
-
 
     public String generateTokenUsingEmailAndRole(String email, Roles role) {
         return Jwts.builder()
@@ -65,7 +59,6 @@ public class JwtUtils {
                 .signWith(getSignInKey())
                 .compact();
     }
-
 
     public String extractEmail(String token) {
         return Jwts.parserBuilder()

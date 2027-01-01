@@ -13,32 +13,23 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class ShiftConfigServiceImpl implements ShiftConfigService {
-
     private final ShiftConfigurationRepository shiftConfigRepo;
     private final ShiftServiceImpl shiftService;
 
     @Override
     public ShiftConfiguration createShiftConfigObj(RosterConfiguration rosterConfigObj, ShiftConfigDTO shiftConfigDto) {
-
         System.out.println("Called Shift config Method");
-
         Shift shiftObj = shiftService.fetchOriginalShiftByUID(shiftConfigDto.getShiftUID());
-
         ShiftConfiguration shiftConfigObj = new ShiftConfiguration();
-
         shiftConfigObj.setRequiredEmployeeCount(shiftConfigDto.getRequiredEmployeeCount());
-
         shiftConfigObj.setShift(shiftObj);
-
         shiftConfigObj.setRosterConfiguration(rosterConfigObj);
-
         return shiftConfigRepo.save(shiftConfigObj);
     }
 
     @Override
     @Transactional(readOnly = true)
     public ShiftConfiguration readShiftConfigObj(String shiftConfigUID) {
-
         return shiftConfigRepo.findByShiftConfigUID(shiftConfigUID)
                 .orElseThrow(() ->
                         new RuntimeException(
@@ -51,7 +42,6 @@ public class ShiftConfigServiceImpl implements ShiftConfigService {
     @Override
     @Transactional
     public void deleteShiftConfigObj(String shiftConfigUID) {
-
         ShiftConfiguration shiftConfig =
                 shiftConfigRepo.findByShiftConfigUID(shiftConfigUID)
                         .orElseThrow(() ->
@@ -59,7 +49,6 @@ public class ShiftConfigServiceImpl implements ShiftConfigService {
                                         "Shift configuration not found with UID: "
                                                 + shiftConfigUID
                                 ));
-
         shiftConfigRepo.delete(shiftConfig);
     }
 }
