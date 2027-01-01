@@ -42,6 +42,19 @@ public class PreviousRosterAssignment {
 
     @ManyToOne
     private Roster roster;
+
+    @Override
+    public String toString() {
+        return "PreviousRosterAssignment{" +
+                "id=" + id +
+                ", praUID='" + praUID + '\'' +
+                ", assignmentDate=" + assignmentDate +
+                ", assignmentType=" + assignmentType +
+                ", employee=" + employee +
+                ", shift=" + (assignmentType.equals(AssignmentType.WEEK_OFF) ? null : shift.getShortName()) +
+                ", roster=" + roster +
+                '}';
+    }
 }
 
 /*

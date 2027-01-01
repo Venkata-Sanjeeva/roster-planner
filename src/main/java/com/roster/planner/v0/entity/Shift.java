@@ -31,9 +31,9 @@ public class Shift {
     private String shortName;
 
     /*
-        * Removed nullable = true, because for WEEK_OFF's / COMPANY_HOLIDAY's we can be able to use this shift alone.
-        * Like, if we see startTime & endTime as NULL values we can get to know that it's either a HOLIDAY / WEEK_OFF.
-    */
+     * Removed nullable = true, because for WEEK_OFF's / COMPANY_HOLIDAY's we can be able to use this shift alone.
+     * Like, if we see startTime & endTime as NULL values we can get to know that it's either a HOLIDAY / WEEK_OFF.
+     */
     @JsonFormat(pattern = "HH:mm")
     private LocalTime startTime;
 
@@ -49,4 +49,14 @@ public class Shift {
     @JoinColumn(name = "team_id")
     private Team team;
 
+    @Override
+    public String toString() {
+        return "Shift{" +
+                "id=" + id +
+                ", shortName='" + shortName + '\'' +
+                ", createdAt=" + createdAt +
+                ", updatedAt=" + updatedAt +
+                ", team=" + team.getTeamName() +
+                '}';
+    }
 }
