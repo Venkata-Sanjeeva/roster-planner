@@ -9,10 +9,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/shift")
+@RequestMapping("/api/v1/shift")
 @RequiredArgsConstructor
 public class ShiftController {
 
@@ -20,13 +21,14 @@ public class ShiftController {
 
     @PostMapping("/lead/create/{teamUID}")
     public ResponseEntity<GlobalResponse<ShiftResponse>> createShift(
+            Principal userDetails,
             @PathVariable String teamUID,
             @RequestBody ShiftRequest shiftRequest) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(GlobalResponse.<ShiftResponse>builder()
                         .status(HttpStatus.CREATED.value())
-                        .data(shiftService.createShift(teamUID, shiftRequest))
+                        .data(shiftService.createShift(userDetails.getName(), teamUID, shiftRequest))
                         .message("Shift created successfully!")
                         .build());
     }
@@ -54,18 +56,19 @@ public class ShiftController {
     @PatchMapping("/lead/update/{shiftUID}")
     public ResponseEntity<GlobalResponse<ShiftResponse>> updateShiftByUID(
             @PathVariable String shiftUID,
+            Principal userDetails,
             @RequestBody ShiftRequest shiftRequest) {
         return ResponseEntity.status(HttpStatus.OK)
                 .body(GlobalResponse.<ShiftResponse>builder()
                         .status(HttpStatus.OK.value())
-                        .data(shiftService.updateShift(shiftUID, shiftRequest))
+                        .data(shiftService.updateShift(userDetails.getName(), shiftUID, shiftRequest))
                         .message("Shift updated successfully...")
                         .build());
     }
 
     @DeleteMapping("/lead/delete/{shiftUID}")
-    public ResponseEntity<GlobalResponse<String>> deleteShiftByUID(@PathVariable String shiftUID) {
-        shiftService.deleteShiftByUID(shiftUID);
+    public ResponseEntity<GlobalResponse<String>> deleteShiftByUID(Principal userDetails, @PathVariable String shiftUID) {
+        shiftService.deleteShiftByUID(userDetails.getName(), shiftUID);
 
         return ResponseEntity.status(HttpStatus.OK)
                 .body(GlobalResponse.<String>builder()
@@ -74,5 +77,4 @@ public class ShiftController {
                         .message("Shift with UID: " + shiftUID + " deleted successfully...")
                         .build());
     }
-
 }

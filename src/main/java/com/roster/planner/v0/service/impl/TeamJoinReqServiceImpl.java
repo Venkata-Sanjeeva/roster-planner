@@ -10,6 +10,7 @@ import com.roster.planner.v0.request.TeamJoinReqDTO;
 import com.roster.planner.v0.response.TeamJoinReqResDTO;
 import com.roster.planner.v0.service.interfaces.TeamJoinReqService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -19,7 +20,6 @@ import java.util.Set;
 @Service
 @RequiredArgsConstructor
 public class TeamJoinReqServiceImpl implements TeamJoinReqService {
-
     private final TeamJoinReqRepository teamJoinReqRepo;
     private final UserServiceImpl userService;
     private final TeamServiceImpl teamService;
@@ -28,41 +28,30 @@ public class TeamJoinReqServiceImpl implements TeamJoinReqService {
         User empObj = teamJoinReqObj.getRequestedBy();
         Team teamObj = teamJoinReqObj.getTeam();
         User approvedByEmpObj = teamJoinReqObj.getApprovedBy();
-
         TeamJoinReqResDTO response = new TeamJoinReqResDTO();
-
-
         response.setJoinReqUID(teamJoinReqObj.getJoinReqUID());
         response.setReqByEmp(new TeamJoinReqResDTO.ByObj(empObj.getEmpUID(), empObj.getName()));
         response.setReqTeam(new TeamJoinReqResDTO.RequestedTeam(teamObj.getTeamUID(), teamObj.getTeamName()));
         response.setReqStatus(teamJoinReqObj.getStatus());
         response.setCreatedAt(teamJoinReqObj.getCreatedAt());
-
         if (approvedByEmpObj != null) {
             response.setApprovedBy(new TeamJoinReqResDTO.ByObj(approvedByEmpObj.getEmpUID(), approvedByEmpObj.getName()));
             response.setApprovedAt(teamJoinReqObj.getApprovedAt());
         }
-
         return response;
     }
 
     @Override
     public TeamJoinReqResDTO createJoinReq(TeamJoinReqDTO reqDetails) {
-
         String empUID = reqDetails.getEmpUID();
         String teamUID = reqDetails.getTeamUID();
-
         User empObj = userService.getUserByEmpUID(empUID);
         Team teamObj = teamService.getOriginalTeamDetails(teamUID);
-
         TeamJoinRequest teamJoinReq = new TeamJoinRequest();
-
         teamJoinReq.setRequestedBy(empObj);
         teamJoinReq.setStatus(RequestStatus.CREATED);
         teamJoinReq.setTeam(teamObj);
-
         TeamJoinRequest savedTeamJoinReq = teamJoinReqRepo.save(teamJoinReq);
-
         return convertor(savedTeamJoinReq);
     }
 
@@ -75,32 +64,28 @@ public class TeamJoinReqServiceImpl implements TeamJoinReqService {
     @Override
     public TeamJoinReqResDTO updateTeamJoinReqStatus(String approvedEmpEmail, String teamJoinReqUID, RequestStatus reqStatus) {
         TeamJoinRequest joinReqObj = teamJoinReqRepo.findByJoinReqUID(teamJoinReqUID).orElseThrow(() -> new JoinRequestNotFound("Team Join Request with UID: " + teamJoinReqUID + " not found!"));
-        User approvedEmpObj = userService.getUserByEmail(approvedEmpEmail);
         Team teamObj = joinReqObj.getTeam();
+        User approvedEmpObj = teamObj.getTeamLead();
 
-        if(joinReqObj.getStatus() != RequestStatus.APPROVED && reqStatus.equals(RequestStatus.APPROVED)) {
+        if (approvedEmpObj == null || !approvedEmpObj.getEmail().equals(approvedEmpEmail)) {
+            throw new AccessDeniedException("You cannot approve other team member's join request.");
+        }
+        if (joinReqObj.getStatus() != RequestStatus.APPROVED && reqStatus.equals(RequestStatus.APPROVED)) {
             joinReqObj.setApprovedBy(approvedEmpObj);
             joinReqObj.setApprovedAt(LocalDateTime.now());
-
             // Assign team to the user.
             User reqUserObj = userService.getUserByEmpUID(joinReqObj.getRequestedBy().getEmpUID());
-
             reqUserObj.setTeam(teamObj);
             User savedUser = userService.saveUser(reqUserObj);
-
             // Add employee to the team.
             Set<User> availableTeamMembers = teamObj.getTeamMembers();
             availableTeamMembers.add(savedUser);
             teamObj.setTeamMembers(availableTeamMembers);
-
             teamService.saveTeam(teamObj);
         }
-
         joinReqObj.setStatus(reqStatus);
         joinReqObj.setUpdatedAt(LocalDateTime.now());
-
         TeamJoinRequest savedJoinReq = teamJoinReqRepo.save(joinReqObj);
-
         return convertor(savedJoinReq);
     }
 
@@ -113,7 +98,7 @@ public class TeamJoinReqServiceImpl implements TeamJoinReqService {
     @Override
     public List<TeamJoinReqResDTO> readAllJoinReqOfTeam(String teamUID) {
         List<TeamJoinRequest> teamReqList = teamJoinReqRepo.findByTeam_TeamUID(teamUID);
-        return teamReqList.stream().map(TeamJoinReqServiceImpl :: convertor).toList();
+        return teamReqList.stream().map(TeamJoinReqServiceImpl::convertor).toList();
     }
 
     @Override

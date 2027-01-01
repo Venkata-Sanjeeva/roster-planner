@@ -1,14 +1,17 @@
 package com.roster.planner.v0.service.impl;
 
 import com.roster.planner.v0.entity.Leave;
+import com.roster.planner.v0.entity.Team;
 import com.roster.planner.v0.entity.User;
 import com.roster.planner.v0.enums.RequestStatus;
 import com.roster.planner.v0.repository.LeaveRepository;
 import com.roster.planner.v0.request.LeaveRequest;
 import com.roster.planner.v0.response.LeaveResponse;
 import com.roster.planner.v0.service.interfaces.LeaveService;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -26,7 +29,6 @@ public class LeaveServiceImpl implements LeaveService {
         User requestedByEmpDetails = leaveObj.getRequestedBy();
         User processedByEmpDetails = leaveObj.getProcessedBy();
 
-
         LeaveResponse response = LeaveResponse.builder()
                 .leaveUID(leaveObj.getLeaveUID())
                 .leaveStatus(leaveObj.getLeaveStatus())
@@ -36,7 +38,7 @@ public class LeaveServiceImpl implements LeaveService {
                 .requestedBy(new LeaveResponse.EmpDetails(requestedByEmpDetails.getEmpUID(), requestedByEmpDetails.getName()))
                 .build();
 
-        if(processedByEmpDetails != null) {
+        if (processedByEmpDetails != null) {
             response.setProcessedBy(new LeaveResponse.EmpDetails(processedByEmpDetails.getEmpUID(), processedByEmpDetails.getName()));
             response.setProcessedAt(leaveObj.getProcessedAt());
         }
@@ -45,19 +47,62 @@ public class LeaveServiceImpl implements LeaveService {
     }
 
     @Override
-    public LeaveResponse createLeaveRequest(LeaveRequest leaveReq) {
+    @Transactional
+    public LeaveResponse createLeaveRequest(String authenticatedEmail, LeaveRequest leaveReq) {
         User requestedEmpObj = userService.getUserByEmpUID(leaveReq.getRequestedByEmpUID());
+        // Compare email's directly - avoids extra DB call and entity .equals() pitfalls
+        if (!requestedEmpObj.getEmail().equalsIgnoreCase(authenticatedEmail)) {
+            throw new AccessDeniedException("You can only create leave requests for yourself.");
+        }
 
         Leave leaveObj = new Leave();
-
         leaveObj.setRequestedBy(requestedEmpObj);
         leaveObj.setLeaveStatus(RequestStatus.PENDING);
         leaveObj.setStartDate(leaveReq.getStartDate());
         leaveObj.setEndDate(leaveReq.getEndDate());
 
-        Leave savedLeaveObj = leaveRepo.save(leaveObj);
+        return convertor(leaveRepo.save(leaveObj));
+    }
 
-        return convertor(savedLeaveObj);
+    @Override
+    @Transactional
+    public LeaveResponse updateSingleLeaveRequestStatus(String teamLeadEmail, String leaveUID, RequestStatus leaveStatus) {
+        Leave leaveObj = leaveRepo.findByLeaveUID(leaveUID)
+                .orElseThrow(() -> new EntityNotFoundException("Leave with " + leaveUID + " not found!"));
+        User requester = leaveObj.getRequestedBy();
+        Team team = requester.getTeam();
+        // Single fetch validates team lead ownership AND provides the User object for setProcessedBy
+        if (team == null || team.getTeamLead() == null ||
+                !team.getTeamLead().getEmail().equalsIgnoreCase(teamLeadEmail)) {
+            throw new AccessDeniedException("Only the assigned Team Lead can update this leave request.");
+        }
+        leaveObj.setProcessedBy(team.getTeamLead());
+        leaveObj.setProcessedAt(LocalDateTime.now());
+        leaveObj.setLeaveStatus(leaveStatus);
+        return convertor(leaveRepo.save(leaveObj));
+    }
+
+    @Override
+    @Transactional
+    public List<LeaveResponse> updateEmpLeaveRequestStatus(
+            String teamLeadEmail, String requestedByEmpUID, LocalDate startDate, LocalDate endDate, RequestStatus leavesStatus) {
+
+        User employee = userService.getUserByEmpUID(requestedByEmpUID);
+        Team team = employee.getTeam();
+        if (team == null || team.getTeamLead() == null ||
+                !team.getTeamLead().getEmail().equalsIgnoreCase(teamLeadEmail)) {
+            throw new AccessDeniedException("Only the assigned Team Lead can update leaves for this employee.");
+        }
+        List<Leave> empLeavesListInRange = leaveRepo
+                .findByRequestedByAndStartDateGreaterThanEqualAndEndDateLessThanEqual(employee, startDate, endDate);
+        empLeavesListInRange.forEach(leaveObj -> {
+            leaveObj.setProcessedBy(team.getTeamLead());
+            leaveObj.setProcessedAt(LocalDateTime.now());
+            leaveObj.setLeaveStatus(leavesStatus);
+        });
+        return leaveRepo.saveAll(empLeavesListInRange).stream()
+                .map(LeaveServiceImpl::convertor)
+                .toList();
     }
 
     @Override
@@ -76,58 +121,13 @@ public class LeaveServiceImpl implements LeaveService {
     }
 
     @Override
-    public LeaveResponse updateSingleLeaveRequestStatus(String processedByEmpEmail, String leaveUID, RequestStatus leaveStatus) {
-
-        Leave leaveObj = leaveRepo.findByLeaveUID(leaveUID).orElseThrow(() -> new RuntimeException("Leave with " + leaveUID + " not found!"));
-
-        User approvedByEmpObj = userService.getUserByEmail(processedByEmpEmail);
-
-        leaveObj.setProcessedBy(approvedByEmpObj);
-        leaveObj.setProcessedAt(LocalDateTime.now());
-
-        leaveObj.setLeaveStatus(leaveStatus);
-
-        Leave savedLeaveObj = leaveRepo.save(leaveObj);
-
-        return convertor(savedLeaveObj);
-    }
-
-    @Override
-    public List<LeaveResponse> updateEmpLeaveRequestStatus(String processedByEmpEmail, String requestedByEmpUID, LocalDate startDate, LocalDate endDate, RequestStatus leavesStatus) {
-        User leavesReqByEmpObj = userService.getUserByEmpUID(requestedByEmpUID);
-        User approvedByEmpObj = userService.getUserByEmail(processedByEmpEmail);
-
-        List<Leave> empLeavesListInRange = leaveRepo.findByRequestedByAndStartDateGreaterThanEqualAndEndDateLessThanEqual(leavesReqByEmpObj, startDate, endDate);
-
-        empLeavesListInRange.forEach(leaveObj -> {
-            leaveObj.setProcessedBy(approvedByEmpObj);
-            leaveObj.setProcessedAt(LocalDateTime.now());
-            leaveObj.setLeaveStatus(leavesStatus);
-        });
-
-        return leaveRepo.saveAll(empLeavesListInRange).stream().map(LeaveServiceImpl :: convertor).toList();
-    }
-
-    /*
-        * leaves.requested_by → users.id
-        * When you delete the Leave row, its foreign-key reference disappears automatically because the row itself is being deleted.
-
-    */
-
-    @Override
     @Transactional
     public void deleteLeave(String empEmail, String leaveUID) {
-
-        Leave leave = leaveRepo
-                .findByLeaveUIDAndRequestedByEmail(leaveUID, empEmail)
-                .orElseThrow(() -> new RuntimeException(
-                        "Leave not found or does not belong to this employee"
-                ));
-
+        // Querying by both leaveUID and email enforces ownership in a single SQL query
+        Leave leave = leaveRepo.findByLeaveUIDAndRequestedByEmail(leaveUID, empEmail)
+                .orElseThrow(() -> new AccessDeniedException("Leave not found or does not belong to you."));
         if (leave.getLeaveStatus() == RequestStatus.APPROVED) {
-            throw new IllegalStateException(
-                    "Approved leave cannot be deleted"
-            );
+            throw new IllegalStateException("Approved leave cannot be deleted.");
         }
 
         leaveRepo.delete(leave);

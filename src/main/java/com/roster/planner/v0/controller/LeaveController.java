@@ -8,6 +8,7 @@ import com.roster.planner.v0.service.impl.LeaveServiceImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -22,8 +23,9 @@ public class LeaveController {
     private final LeaveServiceImpl leaveService;
 
     @PostMapping("/emp/create")
-    public ResponseEntity<GlobalResponse<LeaveResponse>> createLeave(@RequestBody LeaveRequest leaveReq) {
-        LeaveResponse response = leaveService.createLeaveRequest(leaveReq);
+    @PreAuthorize("hasRole('EMPLOYEE')")
+    public ResponseEntity<GlobalResponse<LeaveResponse>> createLeave(@RequestBody LeaveRequest leaveReq, Principal userDetails) {
+        LeaveResponse response = leaveService.createLeaveRequest(userDetails.getName(), leaveReq);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(GlobalResponse.<LeaveResponse>builder()
@@ -58,6 +60,7 @@ public class LeaveController {
     }
 
     @PatchMapping("/lead/update/{leaveUID}/{leaveStatus}")
+    @PreAuthorize("hasRole('TEAM_LEAD')")
     public ResponseEntity<GlobalResponse<LeaveResponse>> updateSingleLeaveReqStatus(
             Principal userDetails,
             @PathVariable String leaveUID,
@@ -80,7 +83,7 @@ public class LeaveController {
             @RequestParam LocalDate startDate,
             @RequestParam LocalDate endDate,
             @RequestParam RequestStatus leavesStatus
-            ) {
+    ) {
         List<LeaveResponse> response = leaveService.updateEmpLeaveRequestStatus(userDetails.getName(), requestedByEmpUID, startDate, endDate, leavesStatus);
 
         return ResponseEntity.status(HttpStatus.OK)
