@@ -54,7 +54,7 @@ public class AuthUserServiceImpl implements AuthUserService {
 	    String token = jwtUtil.generateTokenUsingEmailAndRole(user.getEmail(), user.getRole());
 
 	    return LoginResponse.builder()
-	    		.userUID(user.getUserUID())
+	    		.empUID(user.getEmpUID())
 	            .email(user.getEmail())
 	            .token(token)
 	            .role(user.getRole())
